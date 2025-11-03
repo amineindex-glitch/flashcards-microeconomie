@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flashcards Microéconomie</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chargement de MathJax pour les formules LaTeX -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        /* Configuration de la police Inter pour une meilleure esthétique */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Styles pour la carte à retourner (flip 3D effect) */
+        .flashcard-container {
+            perspective: 1000px;
+        }
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+            position: relative;
+            cursor: pointer;
+        }
+        .flashcard.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        .flashcard-front {
+            background-color: #f3f4f6; /* gray-100 */
+        }
+        .flashcard-back {
+            background-color: #3b82f6; /* blue-500 */
+            color: white;
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col items-center p-4">
+
+    <!-- En-tête -->
+    <header class="text-center mb-8">
+        <h1 class="text-3xl font-bold text-gray-800">Flashcards : Microéconomie du Consommateur</h1>
+        <p class="text-gray-500 mt-1">Cliquez sur la carte pour la retourner.</p>
+    </header>
+
+    <!-- Conteneur de la carte et du compteur -->
+    <div class="w-full max-w-lg">
+        <div id="card-counter" class="text-center mb-4 text-xl font-semibold text-blue-600">
+            <!-- Compteur affiché par JS -->
+        </div>
+
+        <!-- Conteneur de la carte -->
+        <div id="flashcard-container" class="flashcard-container h-80 sm:h-96" onclick="flipCard()">
+            <div id="flashcard" class="flashcard">
+                <!-- Face Avant -->
+                <div id="card-front" class="flashcard-face flashcard-front border-4 border-blue-500">
+                    <p class="text-2xl font-bold text-gray-700"></p>
+                </div>
+                <!-- Face Arrière -->
+                <div id="card-back" class="flashcard-face flashcard-back">
+                    <p class="text-xl font-medium"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Boutons de Navigation -->
+    <div class="mt-8 flex justify-center space-x-4 w-full max-w-lg">
+        <button id="prev-btn" class="flex items-center px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition duration-150 shadow-md disabled:opacity-50" disabled>
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5 mr-2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+            </svg>
+            Précédent
+        </button>
+        <button id="next-btn" class="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-150 shadow-md disabled:opacity-50">
+            Suivant
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5 ml-2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+            </svg>
+        </button>
+    </div>
+
+    <script>
+        // Données des flashcards extraites de votre fichier précédent
+        const flashcardsData = [
+            {"front": "Théorie du consommateur", "back": "Modélise comment un agent alloue ses ressources limitées pour maximiser sa satisfaction (utilité)."},
+            {"front": "Hypothèse centrale du modèle", "back": "La rationalité du consommateur, qui cherche à maximiser son utilité sous contrainte budgétaire."},
+            {"front": "Utilité", "back": "Mesure subjective de la satisfaction qu'un consommateur retire d'un panier de biens."},
+            {"front": "Utilité Totale ($U(X)$)", "back": "Niveau global de satisfaction procuré par la consommation d'une certaine quantité de biens."},
+            {"front": "Utilité Marginale ($Um$)", "back": "Supplément de satisfaction obtenu par la consommation d'une unité supplémentaire d'un bien."},
+            {"front": "Loi des Utilités Marginales Décroissantes", "back": "L'utilité marginale d'un bien diminue à mesure que la quantité consommée de ce bien augmente."},
+            {"front": "Courbe d'indifférence", "back": "Ensemble de tous les paniers de biens qui procurent le même niveau de satisfaction (utilité) au consommateur."},
+            {"front": "Propriété des courbes d'indifférence (Pente)", "back": "Elles sont décroissantes (car plus est préféré à moins)."},
+            {"front": "Propriété des courbes d'indifférence (Forme)", "back": "Elles sont convexes par rapport à l'origine (à cause du TMS décroissant)."},
+            {"front": "Propriété des courbes d'indifférence (Intersection)", "back": "Elles ne peuvent jamais se croiser."},
+            {"front": "Taux Marginal de Substitution (TMS)", "back": "Quantité d'un bien à laquelle le consommateur est prêt à renoncer pour obtenir une unité en plus d'un autre bien, à utilité constante."},
+            {"front": "Formule du TMS", "back": "$TMS = - \\frac{d x_2}{d x_1} = \\frac{Um_1}{Um_2}$"},
+            {"front": "Contrainte Budgétaire", "back": "Limite imposée au consommateur par son revenu ($R$) et par le prix des biens ($P_1, P_2$)."},
+            {"front": "Inéquation de la contrainte budgétaire", "back": "$P_1 x_1 + P_2 x_2 \\le R$"},
+            {"front": "Droite de Budget", "back": "Ensemble des paniers de biens que le consommateur peut acheter en dépensant la totalité de son revenu."},
+            {"front": "Équation de la Droite de Budget", "back": "$P_1 x_1 + P_2 x_2 = R$"},
+            {"front": "Pente de la Droite de Budget", "back": "Rapport des prix relatifs, mesure le taux d'échange des biens sur le marché."},
+            {"front": "Formule Pente Droite de Budget", "back": "$\\text{Pente} = - \\frac{P_1}{P_2}$"},
+            {"front": "Équilibre du consommateur (Choix Optimal)", "back": "Le panier de biens qui maximise l'utilité du consommateur tout en respectant sa contrainte budgétaire."},
+            {"front": "Localisation du point d'équilibre", "back": "Au point de tangence entre la droite de budget et la courbe d'indifférence la plus élevée possible."},
+            {"front": "Condition d'Optimalité (Équilibre)", "back": "Le TMS est égal au rapport des prix : $TMS = \\frac{P_1}{P_2}$"},
+            {"front": "Loi de l'Équimarginalité", "back": "À l'optimum, l'utilité marginale par euro dépensé est la même pour tous les biens : $\\frac{Um_1}{P_1} = \\frac{Um_2}{P_2}$"},
+            {"front": "Effet de Substitution", "back": "Variation de la consommation due au changement du prix relatif d'un bien, le pouvoir d'achat étant maintenu constant."},
+            {"front": "Effet de Revenu", "back": "Variation de la consommation due au changement du pouvoir d'achat du consommateur, causée par une variation de prix."},
+            {"front": "Bien normal vs. Bien inférieur", "back": "Bien normal : la consommation augmente quand le revenu augmente. Bien inférieur : la consommation diminue quand le revenu augmente."}
+        ];
+
+        let currentCardIndex = 0;
+        const totalCards = flashcardsData.length;
+
+        const cardElement = document.getElementById('flashcard');
+        const cardFront = document.getElementById('card-front').querySelector('p');
+        const cardBack = document.getElementById('card-back').querySelector('p');
+        const cardCounter = document.getElementById('card-counter');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+
+        /**
+         * Met à jour le contenu de la carte affichée.
+         */
+        function renderCard() {
+            // Assurez-vous que la carte est sur la face avant avant de changer le contenu
+            cardElement.classList.remove('is-flipped');
+
+            const currentCard = flashcardsData[currentCardIndex];
+            cardFront.innerHTML = currentCard.front;
+            cardBack.innerHTML = currentCard.back;
+            
+            // Mise à jour du compteur
+            cardCounter.textContent = `Fiche ${currentCardIndex + 1} / ${totalCards}`;
+
+            // Mise à jour des boutons de navigation
+            prevBtn.disabled = currentCardIndex === 0;
+            nextBtn.disabled = currentCardIndex === totalCards - 1;
+
+            // Rendu des formules MathJax après la mise à jour du contenu
+            // MathJax.typeset Promise garantit que le rendu est terminé avant de continuer
+            if (typeof MathJax !== 'undefined') {
+                MathJax.typesetPromise([cardFront, cardBack]).catch((err) => console.error('MathJax Error:', err));
+            }
+        }
+
+        /**
+         * Inverse la carte (flip 3D).
+         */
+        window.flipCard = function() {
+            cardElement.classList.toggle('is-flipped');
+        };
+
+        /**
+         * Passe à la carte suivante.
+         */
+        function nextCard() {
+            if (currentCardIndex < totalCards - 1) {
+                currentCardIndex++;
+                renderCard();
+            }
+        }
+
+        /**
+         * Passe à la carte précédente.
+         */
+        function prevCard() {
+            if (currentCardIndex > 0) {
+                currentCardIndex--;
+                renderCard();
+            }
+        }
+
+        // Événements des boutons
+        prevBtn.addEventListener('click', prevCard);
+        nextBtn.addEventListener('click', nextCard);
+
+        // Initialisation après le chargement complet du script MathJax si possible,
+        // sinon après le chargement de la fenêtre
+        window.onload = function() {
+            // Attendre un court instant si MathJax est en cours de chargement
+            setTimeout(renderCard, 200);
+        };
+
+    </script>
+</body>
+</html>
